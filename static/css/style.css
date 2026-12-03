@@ -335,3 +335,65 @@ footer {
     flex-direction: column;
     gap: 0.5rem;
 }
+
+.card-actions {
+    padding: 0 1rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.table-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 120px;
+}
+
+.inline-edit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+}
+
+.inline-edit-form input,
+.inline-edit-form select {
+    padding: 0.35rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    font-size: 0.85rem;
+}
+
+.btn-secondary {
+    display: block;
+    text-align: center;
+    background: #334155;
+    color: #ffffff;
+    padding: 0.4rem 0.75rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    list-style: none;
+}
+
+.btn-secondary:hover {
+    background: #1e293b;
+}
+
+.btn-danger {
+    width: 100%;
+    background: #991b1b;
+    color: #ffffff;
+    border: none;
+    padding: 0.4rem 0.75rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.btn-danger:hover {
+    background: #7f1d1d;
+}

@@ -63,6 +63,7 @@
                         <th>Email</th>
                         <th>Dirección</th>
                         <th>Membresía</th>
+                        <th>Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -75,6 +76,29 @@
                         <td>{{ customer.email }}</td>
                         <td>{{ customer.direccion }}</td>
                         <td><strong>{{ customer.membresia }}</strong></td>
+                        <td class="table-actions">
+                            <details>
+                                <summary class="btn-secondary">Editar</summary>
+                                <form action="/customers/edit/{{ customer.id }}" method="post" class="inline-edit-form">
+                                    <input type="text" name="nombres" value="{{ customer.nombres }}" minlength="2" required>
+                                    <input type="text" name="apellidos" value="{{ customer.apellidos }}" minlength="2" required>
+                                    <input type="text" name="cc" value="{{ customer.cc }}" minlength="5" required>
+                                    <input type="tel" name="telefono" value="{{ customer.telefono }}" minlength="7" required>
+                                    <input type="email" name="email" value="{{ customer.email }}" required>
+                                    <input type="text" name="direccion" value="{{ customer.direccion }}" minlength="4" required>
+                                    <select name="membresia" required>
+                                        <option value="Estándar" {% if customer.membresia == "Estándar" %}selected{% endif %}>Estándar</option>
+                                        <option value="Gold" {% if customer.membresia == "Gold" %}selected{% endif %}>Gold</option>
+                                        <option value="VIP" {% if customer.membresia == "VIP" %}selected{% endif %}>VIP</option>
+                                    </select>
+                                    <button type="submit" class="btn-primary">Actualizar</button>
+                                </form>
+                            </details>
+
+                            <form action="/customers/delete/{{ customer.id }}" method="post" onsubmit="return confirm('¿Eliminar este cliente definitivamente?');">
+                                <button type="submit" class="btn-danger">Eliminar</button>
+                            </form>
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>

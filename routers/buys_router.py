@@ -20,12 +20,21 @@ def _build_buys_view_data(session: SessionDep):
         partes = []
         for link in links:
             issue = session.get(Issue, link.issue_id)
-            titulo = f"{issue.titulo} #{issue.numero}" if issue else f"Cómic #{link.issue_id}"
+            titulo = (
+                f"{issue.titulo} #{issue.numero or 1}"
+                if issue
+                else f"Cómic #{link.issue_id}"
+            )
             partes.append(f"{titulo} (x{link.cantidad})")
         view_rows.append(
             {
                 "id": buy.id,
-                "customer_name": f"{customer.nombres} {customer.apellidos}" if customer else f"Cliente #{buy.customer_id}",
+                "customer_id": buy.customer_id,
+                "customer_name": (
+                    f"{customer.nombres} {customer.apellidos}"
+                    if customer
+                    else f"Cliente #{buy.customer_id}"
+                ),
                 "items_summary": ", ".join(partes) if partes else "Sin detalle",
                 "fecha": buy.fecha.strftime("%Y-%m-%d %H:%M") if buy.fecha else "",
                 "total": buy.total,
@@ -156,6 +165,46 @@ def create_buy_from_form(
     return RedirectResponse(url="/buys/", status_code=303)
 
 
+# UPDATE (Formulario HTML - Reasignar cliente de la venta)
+@router.post("/edit/{buy_id}")
+def update_buy_from_form(
+    buy_id: int,
+    session: SessionDep,
+    customer_id: int = Form(...),
+):
+    buy_db = session.get(Buys, buy_id)
+    customer = session.get(Customer, customer_id)
+    if not buy_db or not customer:
+        raise HTTPException(status_code=404, detail="Compra o cliente no encontrado")
+
+    buy_db.customer_id = customer.id
+    session.add(buy_db)
+    session.commit()
+    return RedirectResponse(url="/buys/", status_code=303)
+
+
+# KILL (Formulario HTML - Anula la compra y restaura el stock)
+@router.post("/delete/{buy_id}")
+def delete_buy_from_form(buy_id: int, session: SessionDep):
+    buy_db = session.get(Buys, buy_id)
+    if not buy_db:
+        raise HTTPException(status_code=404, detail="Compra no encontrada")
+
+    links = session.exec(
+        select(BuysIssueLink).where(BuysIssueLink.buys_id == buy_id)
+    ).all()
+    for link in links:
+        issue = session.get(Issue, link.issue_id)
+        if issue:
+            issue.stock += link.cantidad
+            session.add(issue)
+        session.delete(link)
+
+    session.delete(buy_db)
+    session.commit()
+    return RedirectResponse(url="/buys/", status_code=303)
+
+
 # FIND - ALL (Negociación de contenido HTML / JSON)
 @router.get("/")
 def get_all_buys(request: Request, session: SessionDep):
@@ -220,7 +269,7 @@ def get_one_buy(buy_id: int, session: SessionDep):
     )
 
 
-# KILL (Anula la compra y restaura el stock en inventario)
+# KILL (API JSON)
 @router.delete("/{buy_id}")
 def delete_buy(buy_id: int, session: SessionDep):
     statement = select(Buys).where(Buys.id == buy_id)

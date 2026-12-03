@@ -25,7 +25,7 @@
                 <option value="">Selecciona un cómic...</option>
                 {% for issue in issues %}
                     <option value="{{ issue.id }}">
-                        {{ issue.titulo }} #{{ issue.numero }} — ${{ "%.2f"|format(issue.precio) }} (Stock: {{ issue.stock }})
+                        {{ issue.titulo }} #{{ issue.numero or 1 }} — ${{ "%.2f"|format(issue.precio) }} (Stock: {{ issue.stock }})
                     </option>
                 {% endfor %}
             </select>
@@ -52,6 +52,7 @@
                         <th>Cómics Adquiridos</th>
                         <th>Fecha</th>
                         <th>Total</th>
+                        <th>Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -62,6 +63,25 @@
                         <td>{{ buy.items_summary }}</td>
                         <td>{{ buy.fecha }}</td>
                         <td class="price">${{ "%.2f"|format(buy.total) }}</td>
+                        <td class="table-actions">
+                            <details>
+                                <summary class="btn-secondary">Editar</summary>
+                                <form action="/buys/edit/{{ buy.id }}" method="post" class="inline-edit-form">
+                                    <select name="customer_id" required>
+                                        {% for customer in customers %}
+                                            <option value="{{ customer.id }}" {% if customer.id == buy.customer_id %}selected{% endif %}>
+                                                {{ customer.nombres }} {{ customer.apellidos }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn-primary">Reasignar</button>
+                                </form>
+                            </details>
+
+                            <form action="/buys/delete/{{ buy.id }}" method="post" onsubmit="return confirm('¿Anular compra y devolver unidades al inventario?');">
+                                <button type="submit" class="btn-danger">Anular</button>
+                            </form>
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>

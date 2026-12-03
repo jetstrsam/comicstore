@@ -51,12 +51,10 @@ def home(request: Request, session: SessionDep):
     total_ingresos = sum(b.total for b in buys_list)
     total_stock = sum(i.stock for i in issues_list)
 
-    # Datos agregados para gráficas en Chart.js
     titulos_comics = [f"{i.titulo} #{i.numero}" for i in issues_list]
     stock_comics = [i.stock for i in issues_list]
     precios_comics = [i.precio for i in issues_list]
 
-    # Distribución de stock por editorial
     stock_por_editorial: dict[str, int] = {}
     for comic in issues_list:
         stock_por_editorial[comic.editorial] = (
@@ -91,7 +89,6 @@ def analytics_report(request: Request, session: SessionDep):
     issues_list = session.exec(select(Issue).where(Issue.esta_activo == True)).all()
     benchmark = cargar_dataset_externo()
 
-    # Agrupar precios y stock reales de la tienda por editorial
     resumen_tienda: dict[str, dict] = {}
     for comic in issues_list:
         clave = comic.editorial.strip().lower()

@@ -32,8 +32,8 @@
         </div>
 
         <div class="form-group">
-            <label for="imagen_url">URL de la portada (Multimedia):</label>
-            <input type="url" id="imagen_url" name="imagen_url" placeholder="https://ejemplo.com/portada.jpg">
+            <label for="portada_url">URL de la portada (Multimedia):</label>
+            <input type="url" id="portada_url" name="portada_url" placeholder="https://ejemplo.com/portada.jpg">
         </div>
 
         <button type="submit" class="btn-primary">Guardar Cómic</button>
@@ -47,17 +47,36 @@
             {% for issue in issues %}
             <article class="comic-card">
                 <figure>
-                    <img src="{{ issue.imagen_url or 'https://placehold.co/250x360?text=Sin+Portada' }}"
+                    <img src="{{ issue.portada_url or 'https://placehold.co/250x360?text=Sin+Portada' }}"
                          alt="Portada de {{ issue.titulo }}"
                          onerror="this.onerror=null; this.src='https://placehold.co/250x360?text=Sin+Portada';">
-                    <figcaption>{{ issue.titulo }} #{{ issue.numero }}</figcaption>
+                    <figcaption>{{ issue.titulo }} #{{ issue.numero or 1 }}</figcaption>
                 </figure>
                 <div class="comic-info">
                     <div>
-                        <p>{{ issue.editorial }}</p>
+                        <p class="editorial">{{ issue.editorial }}</p>
                         <p class="stock">Stock: <strong>{{ issue.stock }}</strong></p>
                     </div>
                     <p class="price">${{ "%.2f"|format(issue.precio) }}</p>
+                </div>
+
+                <div class="card-actions">
+                    <details>
+                        <summary class="btn-secondary">Editar</summary>
+                        <form action="/issues/edit/{{ issue.id }}" method="post" class="inline-edit-form">
+                            <input type="text" name="titulo" value="{{ issue.titulo }}" minlength="2" required placeholder="Título">
+                            <input type="text" name="editorial" value="{{ issue.editorial }}" minlength="2" required placeholder="Editorial">
+                            <input type="number" name="numero" value="{{ issue.numero or 1 }}" min="1" required placeholder="Número">
+                            <input type="number" name="precio" value="{{ issue.precio }}" step="0.01" min="0.01" required placeholder="Precio">
+                            <input type="number" name="stock" value="{{ issue.stock }}" min="0" required placeholder="Stock">
+                            <input type="url" name="portada_url" value="{{ issue.portada_url or '' }}" placeholder="https://ejemplo.com/portada.jpg">
+                            <button type="submit" class="btn-primary">Guardar cambios</button>
+                        </form>
+                    </details>
+
+                    <form action="/issues/delete/{{ issue.id }}" method="post" onsubmit="return confirm('¿Inactivar este cómic del catálogo?');">
+                        <button type="submit" class="btn-danger">Inactivar</button>
+                    </form>
                 </div>
             </article>
             {% endfor %}

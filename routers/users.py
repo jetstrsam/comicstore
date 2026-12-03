@@ -32,15 +32,57 @@ def create_customer_from_form(
     membresia: str = Form(...),
 ):
     new_customer = Customer(
-        nombres=nombres,
-        apellidos=apellidos,
-        cc=cc,
-        telefono=telefono,
-        email=email,
-        direccion=direccion,
+        nombres=nombres.strip(),
+        apellidos=apellidos.strip(),
+        cc=cc.strip(),
+        telefono=telefono.strip(),
+        email=email.strip(),
+        direccion=direccion.strip(),
         membresia=membresia,
     )
     session.add(new_customer)
+    session.commit()
+    return RedirectResponse(url="/customers/", status_code=303)
+
+
+# UPDATE (Formulario HTML)
+@router.post("/edit/{customer_id}")
+def update_customer_from_form(
+    customer_id: int,
+    session: SessionDep,
+    nombres: str = Form(..., min_length=2),
+    apellidos: str = Form(..., min_length=2),
+    cc: str = Form(..., min_length=5),
+    telefono: str = Form(..., min_length=7),
+    email: str = Form(...),
+    direccion: str = Form(..., min_length=4),
+    membresia: str = Form(...),
+):
+    customer_db = session.get(Customer, customer_id)
+    if not customer_db:
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
+
+    customer_db.nombres = nombres.strip()
+    customer_db.apellidos = apellidos.strip()
+    customer_db.cc = cc.strip()
+    customer_db.telefono = telefono.strip()
+    customer_db.email = email.strip()
+    customer_db.direccion = direccion.strip()
+    customer_db.membresia = membresia
+
+    session.add(customer_db)
+    session.commit()
+    return RedirectResponse(url="/customers/", status_code=303)
+
+
+# KILL (Formulario HTML)
+@router.post("/delete/{customer_id}")
+def delete_customer_from_form(customer_id: int, session: SessionDep):
+    customer_db = session.get(Customer, customer_id)
+    if not customer_db:
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
+
+    session.delete(customer_db)
     session.commit()
     return RedirectResponse(url="/customers/", status_code=303)
 
@@ -68,7 +110,7 @@ def find_one_customer(customer_id: int, session: SessionDep):
     return customer_db
 
 
-# UPDATE
+# UPDATE (API JSON)
 @router.patch("/{customer_id}", response_model=Customer)
 def update_customer(customer_id: int, new_data: CustomerUpdate, session: SessionDep):
     customer_db = session.get(Customer, customer_id)
@@ -82,7 +124,7 @@ def update_customer(customer_id: int, new_data: CustomerUpdate, session: Session
     return customer_db
 
 
-# KILL
+# KILL (API JSON)
 @router.delete("/{customer_id}")
 def delete_customer(customer_id: int, session: SessionDep):
     customer_db = session.get(Customer, customer_id)

@@ -28,18 +28,64 @@ def create_issue_from_form(
     numero: int = Form(..., ge=1),
     precio: float = Form(..., gt=0),
     stock: int = Form(..., ge=0),
-    imagen_url: str | None = Form(default=None),
+    portada_url: str | None = Form(default=None),
 ):
-    clean_url = imagen_url.strip() if imagen_url and imagen_url.strip() else None
+    clean_url = portada_url.strip() if portada_url and portada_url.strip() else None
     new_issue = Issue(
         titulo=titulo.strip(),
         editorial=editorial.strip(),
         numero=numero,
         precio=precio,
         stock=stock,
-        imagen_url=clean_url,
+        portada_url=clean_url,
     )
     session.add(new_issue)
+    session.commit()
+    return RedirectResponse(url="/issues/", status_code=303)
+
+
+# UPDATE (Formulario HTML)
+@router.post("/edit/{issue_id}")
+def update_issue_from_form(
+    issue_id: int,
+    session: SessionDep,
+    titulo: str = Form(..., min_length=2),
+    editorial: str = Form(..., min_length=2),
+    numero: int = Form(..., ge=1),
+    precio: float = Form(..., gt=0),
+    stock: int = Form(..., ge=0),
+    portada_url: str | None = Form(default=None),
+):
+    db_issue = session.get(Issue, issue_id)
+    if not db_issue:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Issue not found",
+        )
+    db_issue.titulo = titulo.strip()
+    db_issue.editorial = editorial.strip()
+    db_issue.numero = numero
+    db_issue.precio = precio
+    db_issue.stock = stock
+    db_issue.portada_url = (
+        portada_url.strip() if portada_url and portada_url.strip() else None
+    )
+    session.add(db_issue)
+    session.commit()
+    return RedirectResponse(url="/issues/", status_code=303)
+
+
+# KILL (Formulario HTML - Inactivación lógica)
+@router.post("/delete/{issue_id}")
+def delete_issue_from_form(issue_id: int, session: SessionDep):
+    db_issue = session.get(Issue, issue_id)
+    if not db_issue:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Issue not found",
+        )
+    db_issue.esta_activo = False
+    session.add(db_issue)
     session.commit()
     return RedirectResponse(url="/issues/", status_code=303)
 
@@ -84,7 +130,7 @@ def get_one_issue(issue_id: int, session: SessionDep):
     return issue
 
 
-# UPDATE
+# UPDATE (API JSON)
 @router.patch("/{issue_id}", response_model=Issue)
 def update_issue(issue_id: int, issue: IssueUpdate, session: SessionDep):
     statement = select(Issue).where(Issue.id == issue_id)
@@ -102,7 +148,7 @@ def update_issue(issue_id: int, issue: IssueUpdate, session: SessionDep):
     return db_issue
 
 
-# KILL (Inactivación lógica)
+# KILL (API JSON)
 @router.delete("/{issue_id}")
 def delete_issue(issue_id: int, session: SessionDep):
     statement = select(Issue).where(Issue.id == issue_id)
