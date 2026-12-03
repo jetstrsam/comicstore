@@ -8,6 +8,8 @@ from models import Issue, IssueCreate, IssueUpdate
 router = APIRouter(prefix="/issues", tags=["issues"])
 templates = Jinja2Templates(directory="templates")
 
+
+# CREATE (API JSON)
 @router.post("/", response_model=Issue, status_code=status.HTTP_201_CREATED)
 def create_issue(issue: IssueCreate, session: SessionDep):
     new_issue = Issue.model_validate(issue)
@@ -16,45 +18,99 @@ def create_issue(issue: IssueCreate, session: SessionDep):
     session.refresh(new_issue)
     return new_issue
 
-@router.get("/", response_model=list[Issue])
-def get_all_issues(session: SessionDep, include_inactive: bool = False):
+
+# CREATE (Formulario HTML)
+@router.post("/form")
+def create_issue_from_form(
+    session: SessionDep,
+    titulo: str = Form(..., min_length=2),
+    editorial: str = Form(..., min_length=2),
+    numero: int = Form(..., ge=1),
+    precio: float = Form(..., gt=0),
+    stock: int = Form(..., ge=0),
+    imagen_url: str | None = Form(default=None),
+):
+    new_issue = Issue(
+        titulo=titulo,
+        editorial=editorial,
+        numero=numero,
+        precio=precio,
+        stock=stock,
+        imagen_url=imagen_url if imagen_url else None,
+    )
+    session.add(new_issue)
+    session.commit()
+    return RedirectResponse(url="/issues/", status_code=303)
+
+
+# FIND - ALL (Con buscador y negociación de contenido HTML / JSON)
+@router.get("/")
+def get_all_issues(
+    request: Request,
+    session: SessionDep,
+    include_inactive: bool = False,
+    q: str | None = None,
+):
     statement = select(Issue)
     if not include_inactive:
         statement = statement.where(Issue.esta_activo == True)
-    return session.exec(statement).all()
+    if q:
+        statement = statement.where(
+            Issue.titulo.ilike(f"%{q}%") | Issue.editorial.ilike(f"%{q}%")
+        )
+    results = session.exec(statement).all()
 
+    accept = request.headers.get("accept", "")
+    if "text/html" in accept:
+        return templates.TemplateResponse(
+            "issues.html",
+            {"request": request, "issues": results, "q": q or ""},
+        )
+    return results
+
+
+# FIND - ONE
 @router.get("/{issue_id}", response_model=Issue)
 def get_one_issue(issue_id: int, session: SessionDep):
     statement = select(Issue).where(Issue.id == issue_id)
     issue = session.exec(statement).first()
     if not issue:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Issue not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Issue not found",
+        )
     return issue
- 
+
+
+# UPDATE
 @router.patch("/{issue_id}", response_model=Issue)
 def update_issue(issue_id: int, issue: IssueUpdate, session: SessionDep):
     statement = select(Issue).where(Issue.id == issue_id)
     db_issue = session.exec(statement).first()
     if not db_issue:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Issue not found")
-
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Issue not found",
+        )
     issue_data = issue.model_dump(exclude_unset=True)
-    for key, value in issue_data.items():
-        setattr(db_issue, key, value)
-
+    db_issue.sqlmodel_update(issue_data)
     session.add(db_issue)
     session.commit()
     session.refresh(db_issue)
     return db_issue
 
+
+# KILL (Inactivación lógica)
 @router.delete("/{issue_id}")
 def delete_issue(issue_id: int, session: SessionDep):
     statement = select(Issue).where(Issue.id == issue_id)
     db_issue = session.exec(statement).first()
     if not db_issue:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Issue not found")
-
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Issue not found",
+        )
+    db_issue.esta_activo = False
     session.add(db_issue)
     session.commit()
-
-    return {"detail": "Issue has been sent to heck... or not?"}
+    return {"detail": "Issue deactivated"}
