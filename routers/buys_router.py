@@ -50,14 +50,30 @@ def create_buy(tx_data: BuyCreate, session: SessionDep):
     if not customer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Customer with ID {tx_data.customer_id} not found",
+            detail=f"Cliente con ID {tx_data.customer_id} no encontrado",
         )
 
     if not tx_data.items:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="A buy must contain at least one issue",
+            detail="La compra debe incluir al menos un cómic",
         )
+
+    # Validar disponibilidad y stock suficiente antes de descontar inventario
+    items_validados: list[tuple[Issue, int]] = []
+    for item in tx_data.items:
+        issue = session.get(Issue, item.issue_id)
+        if not issue or not issue.esta_activo or issue.stock <= 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"El cómic con ID {item.issue_id} no está disponible o no tiene stock.",
+            )
+        if item.cantidad > issue.stock:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Stock insuficiente para '{issue.titulo}'. Solicitado: {item.cantidad}, disponible: {issue.stock}.",
+            )
+        items_validados.append((issue, item.cantidad))
 
     new_buy = Buys(customer_id=tx_data.customer_id, total=0.0)
     session.add(new_buy)
@@ -65,33 +81,24 @@ def create_buy(tx_data: BuyCreate, session: SessionDep):
 
     calculated_total = 0.0
 
-    for item in tx_data.items:
-        issue = session.get(Issue, item.issue_id)
-        if not issue or not issue.esta_activo:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Issue with ID {item.issue_id} not found",
-            )
+    for issue, cantidad in items_validados:
+        issue.stock -= cantidad
+        if issue.stock <= 0:
+            issue.stock = 0
+            issue.esta_activo = False  # Inactivación automática al agotar stock
 
-        if issue.stock < item.cantidad:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Not enough stock for issue ID {item.issue_id}. Available: {issue.stock}",
-            )
-
-        issue.stock -= item.cantidad
-        calculated_total += issue.precio * item.cantidad
+        calculated_total += issue.precio * cantidad
         session.add(issue)
 
         existing_link = session.get(BuysIssueLink, (new_buy.id, issue.id))
         if existing_link:
-            existing_link.cantidad += item.cantidad
+            existing_link.cantidad += cantidad
             session.add(existing_link)
         else:
             link = BuysIssueLink(
                 buys_id=new_buy.id,
                 issue_id=issue.id,
-                cantidad=item.cantidad,
+                cantidad=cantidad,
             )
             session.add(link)
 
@@ -131,14 +138,19 @@ def create_buy_from_form(
     error_msg = None
     if not customer:
         error_msg = "El cliente seleccionado no existe."
-    elif not issue or not issue.esta_activo:
-        error_msg = "El cómic seleccionado no está disponible."
-    elif issue.stock < cantidad:
-        error_msg = f"Stock insuficiente para '{issue.titulo}' (disponible: {issue.stock})."
+    elif not issue or not issue.esta_activo or issue.stock <= 0:
+        error_msg = "El cómic seleccionado no está disponible o está agotado."
+    elif cantidad > issue.stock:
+        error_msg = (
+            f"No se puede realizar la compra: solicitaste {cantidad} unidades de "
+            f"'{issue.titulo}', pero solo hay {issue.stock} disponibles en inventario."
+        )
 
     if error_msg:
         customers = session.exec(select(Customer)).all()
-        issues = session.exec(select(Issue).where(Issue.esta_activo == True)).all()
+        issues = session.exec(
+            select(Issue).where(Issue.esta_activo == True, Issue.stock > 0)
+        ).all()
         return templates.TemplateResponse(
             request=request,
             name="buys.html",
@@ -152,6 +164,10 @@ def create_buy_from_form(
         )
 
     issue.stock -= cantidad
+    if issue.stock <= 0:
+        issue.stock = 0
+        issue.esta_activo = False  # Inactivación automática al llegar a 0
+
     total_compra = issue.precio * cantidad
 
     new_buy = Buys(customer_id=customer.id, total=total_compra)
@@ -183,7 +199,7 @@ def update_buy_from_form(
     return RedirectResponse(url="/buys/", status_code=303)
 
 
-# KILL (Formulario HTML - Anula la compra y restaura el stock)
+# KILL (Formulario HTML - Anula la compra, restaura stock y reactiva si estaba en 0)
 @router.post("/delete/{buy_id}")
 def delete_buy_from_form(buy_id: int, session: SessionDep):
     buy_db = session.get(Buys, buy_id)
@@ -197,6 +213,8 @@ def delete_buy_from_form(buy_id: int, session: SessionDep):
         issue = session.get(Issue, link.issue_id)
         if issue:
             issue.stock += link.cantidad
+            if issue.stock > 0:
+                issue.esta_activo = True
             session.add(issue)
         session.delete(link)
 
@@ -211,7 +229,9 @@ def get_all_buys(request: Request, session: SessionDep):
     accept = request.headers.get("accept", "")
     if "text/html" in accept:
         customers = session.exec(select(Customer)).all()
-        issues = session.exec(select(Issue).where(Issue.esta_activo == True)).all()
+        issues = session.exec(
+            select(Issue).where(Issue.esta_activo == True, Issue.stock > 0)
+        ).all()
         return templates.TemplateResponse(
             request=request,
             name="buys.html",
@@ -287,6 +307,8 @@ def delete_buy(buy_id: int, session: SessionDep):
         issue = session.get(Issue, link.issue_id)
         if issue:
             issue.stock += link.cantidad
+            if issue.stock > 0:
+                issue.esta_activo = True
             session.add(issue)
         session.delete(link)
 

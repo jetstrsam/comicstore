@@ -13,6 +13,8 @@ templates = Jinja2Templates(directory="templates")
 @router.post("/", response_model=Issue, status_code=status.HTTP_201_CREATED)
 def create_issue(issue: IssueCreate, session: SessionDep):
     new_issue = Issue.model_validate(issue)
+    if new_issue.stock == 0:
+        new_issue.esta_activo = False
     session.add(new_issue)
     session.commit()
     session.refresh(new_issue)
@@ -38,6 +40,7 @@ def create_issue_from_form(
         precio=precio,
         stock=stock,
         portada_url=clean_url,
+        esta_activo=(stock > 0),
     )
     session.add(new_issue)
     session.commit()
@@ -67,6 +70,7 @@ def update_issue_from_form(
     db_issue.numero = numero
     db_issue.precio = precio
     db_issue.stock = stock
+    db_issue.esta_activo = stock > 0
     db_issue.portada_url = (
         portada_url.strip() if portada_url and portada_url.strip() else None
     )
@@ -142,6 +146,8 @@ def update_issue(issue_id: int, issue: IssueUpdate, session: SessionDep):
         )
     issue_data = issue.model_dump(exclude_unset=True)
     db_issue.sqlmodel_update(issue_data)
+    if db_issue.stock == 0:
+        db_issue.esta_activo = False
     session.add(db_issue)
     session.commit()
     session.refresh(db_issue)

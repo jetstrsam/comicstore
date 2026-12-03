@@ -1,69 +1,92 @@
 {% extends "base.html" %}
 
-{% block title %}Catálogo de Cómics | Maverick Comic Store{% endblock %}
+{% block title %}Inicio | Maverick Comic Store{% endblock %}
 
 {% block content %}
-<section class="form-section">
-    <h2>Registrar Nuevo Cómic</h2>
-    <form action="/issues/form" method="post" class="comic-form">
-        <div class="form-group">
-            <label for="titulo">Título del ejemplar:</label>
-            <input type="text" id="titulo" name="titulo" minlength="2" required placeholder="Ej. Batman: Año Uno">
-        </div>
-
-        <div class="form-group">
-            <label for="editorial">Editorial:</label>
-            <input type="text" id="editorial" name="editorial" minlength="2" required placeholder="Ej. DC Comics">
-        </div>
-
-        <div class="form-group">
-            <label for="numero">Número (#):</label>
-            <input type="number" id="numero" name="numero" min="1" required placeholder="1">
-        </div>
-
-        <div class="form-group">
-            <label for="precio">Precio ($):</label>
-            <input type="number" id="precio" name="precio" step="0.01" min="0.01" required placeholder="19.99">
-        </div>
-
-        <div class="form-group">
-            <label for="stock">Stock disponible:</label>
-            <input type="number" id="stock" name="stock" min="0" required placeholder="10">
-        </div>
-
-        <div class="form-group">
-            <label for="portada_url">URL de la portada (Multimedia):</label>
-            <input type="url" id="portada_url" name="portada_url" placeholder="https://ejemplo.com/portada.jpg">
-        </div>
-
-        <button type="submit" class="btn-primary">Guardar Cómic</button>
-    </form>
+<section class="hero">
+    <h2>Panel Principal — Maverick Comic Collection</h2>
+    <p>Gestión de inventario de cómics, registro de clientes y control de ventas en tiempo real.</p>
 </section>
 
-<section class="catalog-section">
-    <h2>Inventario Disponible ({{ issues | length }})</h2>
-    {% if issues %}
-        <div class="comic-grid">
-            {% for issue in issues %}
-            <article class="comic-card">
-                <figure>
-                    <img src="{{ issue.portada_url or 'https://placehold.co/250x360?text=Sin+Portada' }}"
-                         alt="Portada de {{ issue.titulo }}"
-                         onerror="this.onerror=null; this.src='https://placehold.co/250x360?text=Sin+Portada';">
-                    <figcaption>{{ issue.titulo }} #{{ issue.numero }}</figcaption>
-                </figure>
-                <div class="comic-info">
-                    <div>
-                        <p class="editorial">{{ issue.editorial }}</p>
-                        <p class="stock">Stock: <strong>{{ issue.stock }}</strong></p>
-                    </div>
-                    <p class="price">${{ "%.2f"|format(issue.precio) }}</p>
-                </div>
-            </article>
-            {% endfor %}
-        </div>
-    {% else %}
-        <p class="empty-msg">No se encontraron cómics registrados con ese criterio.</p>
-    {% endif %}
+<section class="stats-grid">
+    <article class="stat-card">
+        <h3>Cómics Activos</h3>
+        <p class="stat-number">{{ total_issues }}</p>
+        <a href="/issues/" class="btn-primary">Ir al Catálogo</a>
+    </article>
+
+    <article class="stat-card">
+        <h3>Stock Total</h3>
+        <p class="stat-number">{{ total_stock }}</p>
+        <a href="/issues/" class="btn-primary">Gestionar Stock</a>
+    </article>
+
+    <article class="stat-card">
+        <h3>Clientes Registrados</h3>
+        <p class="stat-number">{{ total_customers }}</p>
+        <a href="/customers/" class="btn-primary">Ver Clientes</a>
+    </article>
+
+    <article class="stat-card">
+        <h3>Ventas Realizadas</h3>
+        <p class="stat-number">{{ total_buys }}</p>
+        <a href="/buys/" class="btn-primary">Ver Compras</a>
+    </article>
+
+    <article class="stat-card">
+        <h3>Ingresos Totales</h3>
+        <p class="stat-number">${{ "%.2f"|format(total_ingresos) }}</p>
+        <a href="/analytics" class="btn-primary">Ver Analítica</a>
+    </article>
 </section>
+
+<section class="charts-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 2rem;">
+    <article class="stat-card">
+        <h3>Inventario Disponible por Cómic</h3>
+        <canvas id="stockChart"></canvas>
+    </article>
+
+    <article class="stat-card">
+        <h3>Distribución de Stock por Editorial</h3>
+        <canvas id="editorialChart"></canvas>
+    </article>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const titulosComics = {{ titulos_comics | tojson }};
+    const stockComics = {{ stock_comics | tojson }};
+    const editorialesLabels = {{ editoriales_labels | tojson }};
+    const editorialesStock = {{ editoriales_stock | tojson }};
+
+    new Chart(document.getElementById('stockChart'), {
+        type: 'bar',
+        data: {
+            labels: titulosComics,
+            datasets: [{
+                label: 'Unidades en Stock',
+                data: stockComics,
+                backgroundColor: '#e11d48',
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+    });
+
+    new Chart(document.getElementById('editorialChart'), {
+        type: 'doughnut',
+        data: {
+            labels: editorialesLabels,
+            datasets: [{
+                data: editorialesStock,
+                backgroundColor: ['#1e293b', '#e11d48', '#0284c7', '#d97706', '#059669']
+            }]
+        },
+        options: { responsive: true }
+    });
+</script>
 {% endblock %}
