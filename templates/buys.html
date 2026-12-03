@@ -14,7 +14,7 @@
             <select id="customer_id" name="customer_id" required>
                 <option value="">Selecciona un cliente...</option>
                 {% for customer in customers %}
-                    <option value="{{ customer.id }}">{{ customer.nombre }} (#{{ customer.id }})</option>
+                    <option value="{{ customer.id }}">{{ customer.name }} (#{{ customer.id }})</option>
                 {% endfor %}
             </select>
         </div>
