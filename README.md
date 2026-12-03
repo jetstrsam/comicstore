@@ -1,7 +1,7 @@
 # Maverick Comic Collection API (comicstore)
 
 * Nombre: Samuel Andres Pantoja Alfonso
-* Código: [Tu Código Estudiantil]
+* Código: 67001645
 * Título: Maverick Comic Collection API (`comicstore`)
 * Tema: Sistema web y API RESTful para gestión de inventario, ventas y analíticas comparativas en una tienda de cómics.
 * Objetivo: Desarrollar una plataforma web modular en FastAPI conectada a PostgreSQL en la nube que permita gestionar ejemplares con soporte multimedia, clientes y transacciones de compra con control automático de inventario, enriqueciendo la toma de decisiones mediante el cruce con un dataset externo del mercado.
@@ -51,35 +51,49 @@ comicstore/
 ├── db.py                         # Configuración de motor SQLAlchemy/SQLModel y SessionDep
 ├── main.py                       # Punto de entrada FastAPI, dashboard (/) y /analytics
 └── requirements.txt              # Dependencias del proyecto
+```
+---
 
-## INSTRUCCIONES DE INSTALACIÓN
+## Instrucciones de Instalación
+
+---
 Para la instalación del proyecto para su uso local.
 
-1.Clonar el repositorio en una carpeta local:
+1. Clonar el repositorio en una carpeta local:
+```text
    git clone [https://github.com/jetstrsam/comicstore.git](https://github.com/jetstrsam/comicstore.git)
    cd comicstore
+```
 
 2. Crear y activar un entorno virtual en python:
+```text
     python -m venv .venv
     # Para Windows (PowerShell):
     .venv\Scripts\Activate.ps1
     # Para Linux / macOS:
     source .venv/bin/activate
+```
 
-3. Instalar las dependencias mediante los requerimientos en el .txt:
+4. Instalar las dependencias mediante los requerimientos en el .txt:
+```text
     pip install -r requirements.txt
+```
 
-4. Configurar las variables de entorno creando un archivo ".env" en la raíz del proyecto y escribiendo en dicho archivo:
-    DATABASE_URL="postgresql+psycopg://usuario:password@host.neon.tech/neondb?sslmode=require"
+6. Configurar las variables de entorno creando un archivo ".env" en la raíz del proyecto y escribiendo en dicho archivo:
+```text
+   DATABASE_URL="postgresql+psycopg://usuario:password@host.neon.tech/neondb?sslmode=require"
+```
 
-5. Ejecutar el servidor de depuración con fastapi:
+8. Ejecutar el servidor de depuración con fastapi:
+```text
    fastapi dev main.py
-
-
+```
+---
 ## Diagramas técnicos
+---
 
 ### Diagrama de clases
-Representa las entidades de dominio en SQLModel, sus atributos, tipos de datos y métodos de negocio[cite: 2, 4, 8, 9]:
+Representa las entidades de dominio en SQLModel, sus atributos, tipos de datos y métodos de negocio:
 
 ```mermaid
 classDiagram
@@ -123,8 +137,10 @@ classDiagram
     Customer "1" --> "0..*" Buys : realiza
     Buys "1" --> "1..*" BuysIssueLink : detalla
     Issue "1" --> "0..*" BuysIssueLink : incluido en
+```
 
 ### Diagrama de modelos
+```mermaid
 erDiagram
     CUSTOMER ||--o{ BUYS : "realiza (1:N)"
     BUYS ||--|{ BUYSISSUELINK : "contiene"
@@ -162,8 +178,11 @@ erDiagram
         int issue_id PK, FK
         int cantidad
     }
+```
+
 
 ### Diagrama de actividades
+```mermaid
 flowchart TD
     A([Inicio: Solicitud de Compra]) --> B[Recibir customer_id, issue_id y cantidad]
     B --> C{¿Cliente existe y cómic está activo?}
@@ -205,9 +224,10 @@ flowchart LR
     Uvicorn <--> Jinja
     Uvicorn <-- "Lectura CSV" --> CSV
     Uvicorn <-- "SQLModel / Psycopg3 (SSL)" --> Postgres
-
+```
 
 ### Diagrama de Endpoints
+```mermaid
 flowchart LR
     API["FastAPI App (comicstore)"]
 
@@ -231,3 +251,4 @@ flowchart LR
     R5 --> R5A["GET /buys/ → Historial (HTML / JSON)"]
     R5 --> R5B["POST /buys/ y /form → Registrar venta y descontar stock"]
     R5 --> R5C["GET / DELETE /buys/{id} → Consultar o anular y restaurar stock"]
+```
