@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Analítica y Mercado | Maverick Comic Store{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h2>Analítica Comparativa con Dataset Externo</h2>
+    <p>Cruce entre el inventario de la tienda (PostgreSQL) y precios históricos de referencia del mercado.</p>
+</section>
+
+<section class="insights-box">
+    <h3>Hallazgos Clave del Negocio</h3>
+    <ul class="insights-list">
+        {% for item in hallazgos %}
+            <li>{{ item }}</li>
+        {% endfor %}
+    </ul>
+</section>
+
+<section class="charts-grid">
+    <article class="chart-card">
+        <h3>Precio Promedio Tienda vs. Mercado ($)</h3>
+        <canvas id="benchmarkChart"></canvas>
+    </article>
+</section>
+
+<section class="catalog-section">
+    <h3>Detalle por Editorial</h3>
+    {% if comparativa %}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Editorial</th>
+                        <th>Títulos</th>
+                        <th>Stock</th>
+                        <th>Precio Tienda</th>
+                        <th>Precio Mercado</th>
+                        <th>Diferencia</th>
+                        <th>Demanda Externa</th>
+                        <th>Diagnóstico</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in comparativa %}
+                    <tr>
+                        <td><strong>{{ row.editorial }}</strong></td>
+                        <td>{{ row.titulos }}</td>
+                        <td>{{ row.stock }}</td>
+                        <td class="price">${{ "%.2f"|format(row.precio_tienda) }}</td>
+                        <td>
+                            {% if row.precio_mercado is not none %}
+                                ${{ "%.2f"|format(row.precio_mercado) }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if row.diferencia is not none %}
+                                {{ "%+.2f"|format(row.diferencia) }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>{{ row.demanda_global }}</td>
+                        <td>{{ row.estado }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="empty-msg">No hay cómics activos registrados para comparar.</p>
+    {% endif %}
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const benchLabels = {{ chart_editoriales | tojson }};
+    const tiendaPrices = {{ chart_precio_tienda | tojson }};
+    const mercadoPrices = {{ chart_precio_mercado | tojson }};
+
+    new Chart(document.getElementById('benchmarkChart'), {
+        type: 'bar',
+        data: {
+            labels: benchLabels,
+            datasets: [
+                {
+                    label: 'Precio Promedio en Tienda ($)',
+                    data: tiendaPrices,
+                    backgroundColor: '#1e293b'
+                },
+                {
+                    label: 'Precio Referencia Mercado ($)',
+                    data: mercadoPrices,
+                    backgroundColor: '#e11d48'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+</script>
+{% endblock %}
