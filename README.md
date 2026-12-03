@@ -205,6 +205,7 @@ flowchart TD
 ```
 
 ### Diagrama de despliegue
+```mermaid
 flowchart LR
     subgraph Cliente["Dispositivo del Usuario (PC / Tablet / Móvil)"]
         Browser["Navegador Web (HTML5 / CSS3 / Chart.js)"]
