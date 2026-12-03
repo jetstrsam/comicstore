@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Maverick Comic Store{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/css/style.css') }}">
+</head>
+<body>
+    <header>
+        <div class="header-container">
+            <h1><a href="/">Maverick Comic Store</a></h1>
+            <nav>
+                <ul>
+                    <li><a href="/">Inicio</a></li>
+                    <li><a href="/issues/">Catálogo</a></li>
+                    <li><a href="/users/">Clientes</a></li>
+                    <li><a href="/buys/">Compras</a></li>
+                    <li><a href="/docs" target="_blank">API Docs</a></li>
+                </ul>
+                <form action="/issues/" method="get" class="navbar-search">
+                    <input type="search" name="q" placeholder="Buscar cómic..." value="{{ q | default('') }}" aria-label="Buscar cómic">
+                    <button type="submit">Buscar</button>
+                </form>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        <p>Maverick Comic Collection &copy; 2026 — Proyecto Integrador Desarrollo de Software</p>
+    </footer>
+</body>
+</html>
