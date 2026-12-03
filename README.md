@@ -182,6 +182,7 @@ erDiagram
 
 
 ### Diagrama de actividades
+
 ```mermaid
 flowchart TD
     A([Inicio: Solicitud de Compra]) --> B[Recibir customer_id, issue_id y cantidad]
@@ -201,6 +202,7 @@ flowchart TD
     L -- No --> N[Retornar objeto Buy en JSON 201]
     M --> Z
     N --> Z
+```
 
 ### Diagrama de despliegue
 flowchart LR
