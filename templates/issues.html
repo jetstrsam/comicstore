@@ -47,13 +47,14 @@
             {% for issue in issues %}
             <article class="comic-card">
                 <figure>
-                    <img src="{{ issue.imagen_url or 'https://via.placeholder.com/250x360?text=Sin+Portada' }}"
-                         alt="Portada de {{ issue.titulo }}">
+                    <img src="{{ issue.imagen_url or 'https://placehold.co/250x360?text=Sin+Portada' }}"
+                         alt="Portada de {{ issue.titulo }}"
+                         onerror="this.onerror=null; this.src='https://placehold.co/250x360?text=Sin+Portada';">
                     <figcaption>{{ issue.titulo }} #{{ issue.numero }}</figcaption>
                 </figure>
                 <div class="comic-info">
                     <div>
-                        <p class="editorial">{{ issue.editorial }}</p>
+                        <p>{{ issue.editorial }}</p>
                         <p class="stock">Stock: <strong>{{ issue.stock }}</strong></p>
                     </div>
                     <p class="price">${{ "%.2f"|format(issue.precio) }}</p>

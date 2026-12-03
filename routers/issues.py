@@ -30,13 +30,14 @@ def create_issue_from_form(
     stock: int = Form(..., ge=0),
     imagen_url: str | None = Form(default=None),
 ):
+    clean_url = imagen_url.strip() if imagen_url and imagen_url.strip() else None
     new_issue = Issue(
-        titulo=titulo,
-        editorial=editorial,
+        titulo=titulo.strip(),
+        editorial=editorial.strip(),
         numero=numero,
         precio=precio,
         stock=stock,
-        imagen_url=imagen_url if imagen_url else None,
+        imagen_url=clean_url,
     )
     session.add(new_issue)
     session.commit()
