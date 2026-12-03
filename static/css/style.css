@@ -178,3 +178,68 @@ footer {
     padding: 1rem;
     margin-top: auto;
 }
+
+.hero {
+    background: var(--card-bg);
+    padding: 2rem;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    margin-bottom: 2rem;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+}
+
+.stat-card {
+    background: var(--card-bg);
+    padding: 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.stat-number {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--accent);
+}
+
+.stat-card a {
+    text-decoration: none;
+    text-align: center;
+}
+
+.editorial {
+    color: #475569;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+@media (max-width: 768px) {
+    .header-container, nav {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+    }
+    nav ul {
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    .navbar-search {
+        width: 100%;
+    }
+    .navbar-search input {
+        flex: 1;
+    }
+}
+
+@media (max-width: 480px) {
+    .comic-form, .comic-grid {
+        grid-template-columns: 1fr;
+    }
+}

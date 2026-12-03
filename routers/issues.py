@@ -63,8 +63,9 @@ def get_all_issues(
     accept = request.headers.get("accept", "")
     if "text/html" in accept:
         return templates.TemplateResponse(
-            "issues.html",
-            {"request": request, "issues": results, "q": q or ""},
+            request=request,
+            name="issues.html",
+            context={"issues": results, "q": q or ""},
         )
     return results
 
