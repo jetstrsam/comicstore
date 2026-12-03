@@ -1,10 +1,12 @@
-from fastapi import APIRouter, HTTPException, status
-from requests import session
+from fastapi import APIRouter, Form, HTTPException, Request, status
+from fastapi.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
 from sqlmodel import select
 from db import SessionDep
 from models import Issue, IssueCreate, IssueUpdate
 
-router = APIRouter(prefix="/issues", tags=["Issues"])
+router = APIRouter(prefix="/issues", tags=["issues"])
+templates = Jinja2Templates(directory="templates")
 
 @router.post("/", response_model=Issue, status_code=status.HTTP_201_CREATED)
 def create_issue(issue: IssueCreate, session: SessionDep):
