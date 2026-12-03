@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Compras | Maverick Comic Store{% endblock %}
+
+{% block content %}
+<section class="form-section">
+    <h2>Registrar Nueva Compra</h2>
+    {% if error %}
+        <p class="error-banner">{{ error }}</p>
+    {% endif %}
+    <form action="/buys/form" method="post" class="comic-form">
+        <div class="form-group">
+            <label for="customer_id">Cliente:</label>
+            <select id="customer_id" name="customer_id" required>
+                <option value="">Selecciona un cliente...</option>
+                {% for customer in customers %}
+                    <option value="{{ customer.id }}">{{ customer.nombre }} (#{{ customer.id }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="issue_id">Cómic:</label>
+            <select id="issue_id" name="issue_id" required>
+                <option value="">Selecciona un cómic...</option>
+                {% for issue in issues %}
+                    <option value="{{ issue.id }}">
+                        {{ issue.titulo }} #{{ issue.numero }} — ${{ "%.2f"|format(issue.precio) }} (Stock: {{ issue.stock }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="cantidad">Cantidad:</label>
+            <input type="number" id="cantidad" name="cantidad" min="1" value="1" required>
+        </div>
+
+        <button type="submit" class="btn-primary">Registrar Venta</button>
+    </form>
+</section>
+
+<section class="catalog-section">
+    <h2>Historial de Compras ({{ buys | length }})</h2>
+    {% if buys %}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID Compra</th>
+                        <th>Cliente</th>
+                        <th>Cómics Adquiridos</th>
+                        <th>Fecha</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for buy in buys %}
+                    <tr>
+                        <td>#{{ buy.id }}</td>
+                        <td>{{ buy.customer_name }}</td>
+                        <td>{{ buy.items_summary }}</td>
+                        <td>{{ buy.fecha }}</td>
+                        <td class="price">${{ "%.2f"|format(buy.total) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="empty-msg">Aún no se han registrado ventas.</p>
+    {% endif %}
+</section>
+{% endblock %}

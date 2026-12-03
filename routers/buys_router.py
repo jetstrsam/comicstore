@@ -1,93 +1,164 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
 from sqlmodel import select
 from db import SessionDep
 from models import Buy, BuyCreate, BuyItem, Buys, BuysIssueLink, Customer, Issue
 
+router = APIRouter(prefix="/buys", tags=["buys"])
+templates = Jinja2Templates(directory="templates")
 
-router = APIRouter(prefix="/buys", tags=["Buys"])
 
-@router.post("/", response_model=Buy, status_code=status.HTTP_201_CREATED)
-def create_buy(tx_data: BuyCreate, session: SessionDep):
-    customer = session.get(Customer, tx_data.customer_id)
+def _build_buys_view_data(session: SessionDep):
+    buys_list = session.exec(select(Buys)).all()
+    view_rows = []
+    for buy in buys_list:
+        customer = session.get(Customer, buy.customer_id)
+        links = session.exec(
+            select(BuysIssueLink).where(BuysIssueLink.buys_id == buy.id)
+        ).all()
+        partes = []
+        for link in links:
+            issue = session.get(Issue, link.issue_id)
+            titulo = f"{issue.titulo} #{issue.numero}" if issue else f"Cómic #{link.issue_id}"
+            partes.append(f"{titulo} (x{link.cantidad})")
+        view_rows.append(
+            {
+                "id": buy.id,
+                "customer_name": customer.nombre if customer else f"Cliente #{buy.customer_id}",
+                "items_summary": ", ".join(partes) if partes else "Sin detalle",
+                "fecha": buy.fecha.strftime("%Y-%m-%d %H:%M") if buy.fecha else "",
+                "total": buy.total,
+            }
+        )
+    return view_rows
+
+
+# CREATE (API JSON)
+@router.post("/", response_model=Buy, status_code=201)
+def create_buy(buy_data: BuyCreate, session: SessionDep):
+    customer = session.get(Customer, buy_data.customer_id)
     if not customer:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer not found")
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
 
-    if not tx_data.items:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The buy must contain at least one iten you bonehead.")
+    if not buy_data.items:
+        raise HTTPException(status_code=400, detail="La compra debe incluir al menos un cómic")
 
-    new_buy = Buys(customer_id=tx_data.customer_id, total=0.0)
+    new_buy = Buys(customer_id=buy_data.customer_id, total=0.0)
     session.add(new_buy)
     session.flush()
 
-    calculated_total = 0.0
-
-    for item in tx_data.items:
+    total_compra = 0.0
+    for item in buy_data.items:
         issue = session.get(Issue, item.issue_id)
         if not issue or not issue.esta_activo:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Issue with ID {item.issue_id} not found",
-            )
-
+            raise HTTPException(status_code=404, detail=f"Cómic {item.issue_id} no disponible")
         if issue.stock < item.cantidad:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Not enough stock for issue ID {item.issue_id}. Available: {issue.stock}",
+                status_code=400,
+                detail=f"Stock insuficiente para '{issue.titulo}' (disponible: {issue.stock})",
             )
 
         issue.stock -= item.cantidad
-        calculated_total += issue.precio * item.cantidad
+        total_compra += issue.precio * item.cantidad
+
+        link = BuysIssueLink(
+            buys_id=new_buy.id,
+            issue_id=issue.id,
+            cantidad=item.cantidad,
+        )
         session.add(issue)
+        session.add(link)
 
-        existing_link = session.get(BuysIssueLink, (new_buy.id, issue.id))
-        if existing_link:
-            existing_link.cantidad += item.cantidad
-            session.add(existing_link)
-        else:
-            link = BuysIssueLink(
-                buys_id=new_buy.id,
-                issue_id=issue.id,
-                cantidad=item.cantidad,
-            )
-            session.add(link)
-
-    new_buy.total = calculated_total
+    new_buy.total = total_compra
     session.add(new_buy)
     session.commit()
     session.refresh(new_buy)
-
-    links = session.exec(
-        select(BuysIssueLink).where(BuysIssueLink.buys_id == new_buy.id)
-    ).all()
-
-    processed_items = [
-        BuyItem(issue_id=link.issue_id, cantidad=link.cantidad) for link in links
-    ]
 
     return Buy(
         id=new_buy.id,
         customer_id=new_buy.customer_id,
         fecha=new_buy.fecha,
         total=new_buy.total,
-        items=processed_items,
+        items=buy_data.items,
     )
 
-    
-@router.get("/", response_model=list[Buy])
-def get_all_buys(session: SessionDep):
-    buys_list = session.exec(select(Buys)).all()
-    result: list[Buy] = []
 
+# CREATE (Formulario HTML)
+@router.post("/form")
+def create_buy_from_form(
+    request: Request,
+    session: SessionDep,
+    customer_id: int = Form(...),
+    issue_id: int = Form(...),
+    cantidad: int = Form(..., ge=1),
+):
+    customer = session.get(Customer, customer_id)
+    issue = session.get(Issue, issue_id)
+
+    error_msg = None
+    if not customer:
+        error_msg = "El cliente seleccionado no existe."
+    elif not issue or not issue.esta_activo:
+        error_msg = "El cómic seleccionado no está disponible."
+    elif issue.stock < cantidad:
+        error_msg = f"Stock insuficiente para '{issue.titulo}' (disponible: {issue.stock})."
+
+    if error_msg:
+        customers = session.exec(select(Customer)).all()
+        issues = session.exec(select(Issue).where(Issue.esta_activo == True)).all()
+        return templates.TemplateResponse(
+            request=request,
+            name="buys.html",
+            context={
+                "buys": _build_buys_view_data(session),
+                "customers": customers,
+                "issues": issues,
+                "error": error_msg,
+            },
+            status_code=400,
+        )
+
+    issue.stock -= cantidad
+    total_compra = issue.precio * cantidad
+
+    new_buy = Buys(customer_id=customer.id, total=total_compra)
+    session.add(new_buy)
+    session.flush()
+
+    link = BuysIssueLink(buys_id=new_buy.id, issue_id=issue.id, cantidad=cantidad)
+    session.add(issue)
+    session.add(link)
+    session.commit()
+    return RedirectResponse(url="/buys/", status_code=303)
+
+
+# FIND - ALL (Negociación de contenido HTML / JSON)
+@router.get("/")
+def find_all_buys(request: Request, session: SessionDep):
+    accept = request.headers.get("accept", "")
+    if "text/html" in accept:
+        customers = session.exec(select(Customer)).all()
+        issues = session.exec(select(Issue).where(Issue.esta_activo == True)).all()
+        return templates.TemplateResponse(
+            request=request,
+            name="buys.html",
+            context={
+                "buys": _build_buys_view_data(session),
+                "customers": customers,
+                "issues": issues,
+                "error": None,
+            },
+        )
+
+    buys_list = session.exec(select(Buys)).all()
+    resultado: list[Buy] = []
     for buy in buys_list:
         links = session.exec(
             select(BuysIssueLink).where(BuysIssueLink.buys_id == buy.id)
         ).all()
-
-        items = [
-            BuyItem(issue_id=link.issue_id, cantidad=link.cantidad) for link in links
-        ]
-
-        result.append(
+        items = [BuyItem(issue_id=l.issue_id, cantidad=l.cantidad) for l in links]
+        resultado.append(
             Buy(
                 id=buy.id,
                 customer_id=buy.customer_id,
@@ -96,22 +167,20 @@ def get_all_buys(session: SessionDep):
                 items=items,
             )
         )
+    return resultado
 
-    return result
 
+# FIND - ONE
 @router.get("/{buy_id}", response_model=Buy)
-def get_one_buy(buy_id: int, session: SessionDep):
+def find_one_buy(buy_id: int, session: SessionDep):
     buy = session.get(Buys, buy_id)
     if not buy:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Buy not found")
+        raise HTTPException(status_code=404, detail="Compra no encontrada")
 
     links = session.exec(
         select(BuysIssueLink).where(BuysIssueLink.buys_id == buy.id)
     ).all()
-
-    items = [
-        BuyItem(issue_id=link.issue_id, cantidad=link.cantidad) for link in links
-    ]
+    items = [BuyItem(issue_id=l.issue_id, cantidad=l.cantidad) for l in links]
 
     return Buy(
         id=buy.id,
@@ -121,17 +190,17 @@ def get_one_buy(buy_id: int, session: SessionDep):
         items=items,
     )
 
+
+# KILL
 @router.delete("/{buy_id}")
 def delete_buy(buy_id: int, session: SessionDep):
-    statement = select(Buys).where(Buys.id == buy_id)
-    buy = session.exec(statement).first()
+    buy = session.get(Buys, buy_id)
     if not buy:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Buy not found")
+        raise HTTPException(status_code=404, detail="Compra no encontrada")
 
     links = session.exec(
         select(BuysIssueLink).where(BuysIssueLink.buys_id == buy.id)
     ).all()
-
     for link in links:
         issue = session.get(Issue, link.issue_id)
         if issue:
@@ -139,6 +208,6 @@ def delete_buy(buy_id: int, session: SessionDep):
             session.add(issue)
         session.delete(link)
 
-        session.delete(buy)
-        session.commit()
-        return {"detail": "Buy has been deleted and stock restored. now everything is back to normal."}
+    session.delete(buy)
+    session.commit()
+    return {"detail": "Compra anulada y stock restaurado"}
