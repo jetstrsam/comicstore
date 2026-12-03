@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Inicio | Maverick Comic Store{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h2>Panel Principal — Maverick Comic Collection</h2>
+    <p>Gestión de inventario de cómics, registro de clientes y control de ventas en tiempo real.</p>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <h3>Cómics Activos</h3>
+        <p class="stat-number">{{ total_issues }}</p>
+        <a href="/issues/" class="btn-primary">Ir al Catálogo</a>
+    </article>
+
+    <article class="stat-card">
+        <h3>Clientes Registrados</h3>
+        <p class="stat-number">{{ total_customers }}</p>
+        <a href="/customers/" class="btn-primary">Ver Clientes</a>
+    </article>
+
+    <article class="stat-card">
+        <h3>Ventas Realizadas</h3>
+        <p class="stat-number">{{ total_buys }}</p>
+        <a href="/buys/" class="btn-primary">Ver Compras</a>
+    </article>
+</section>
+{% endblock %}

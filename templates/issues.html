@@ -7,13 +7,23 @@
     <h2>Registrar Nuevo Cómic</h2>
     <form action="/issues/form" method="post" class="comic-form">
         <div class="form-group">
-            <label for="title">Título del ejemplar:</label>
-            <input type="text" id="title" name="title" minlength="2" required placeholder="Ej. Batman: Año Uno">
+            <label for="titulo">Título del ejemplar:</label>
+            <input type="text" id="titulo" name="titulo" minlength="2" required placeholder="Ej. Batman: Año Uno">
         </div>
 
         <div class="form-group">
-            <label for="price">Precio ($):</label>
-            <input type="number" id="price" name="price" step="0.01" min="0.01" required placeholder="19.99">
+            <label for="editorial">Editorial:</label>
+            <input type="text" id="editorial" name="editorial" minlength="2" required placeholder="Ej. DC Comics">
+        </div>
+
+        <div class="form-group">
+            <label for="numero">Número (#):</label>
+            <input type="number" id="numero" name="numero" min="1" required placeholder="1">
+        </div>
+
+        <div class="form-group">
+            <label for="precio">Precio ($):</label>
+            <input type="number" id="precio" name="precio" step="0.01" min="0.01" required placeholder="19.99">
         </div>
 
         <div class="form-group">
@@ -22,8 +32,8 @@
         </div>
 
         <div class="form-group">
-            <label for="cover_url">URL de la portada (Multimedia):</label>
-            <input type="url" id="cover_url" name="cover_url" placeholder="https://ejemplo.com/portada.jpg">
+            <label for="imagen_url">URL de la portada (Multimedia):</label>
+            <input type="url" id="imagen_url" name="imagen_url" placeholder="https://ejemplo.com/portada.jpg">
         </div>
 
         <button type="submit" class="btn-primary">Guardar Cómic</button>
@@ -37,13 +47,16 @@
             {% for issue in issues %}
             <article class="comic-card">
                 <figure>
-                    <img src="{{ issue.cover_url or 'https://via.placeholder.com/250x360?text=Sin+Portada' }}" 
-                         alt="Portada de {{ issue.title }}">
-                    <figcaption>{{ issue.title }}</figcaption>
+                    <img src="{{ issue.imagen_url or 'https://via.placeholder.com/250x360?text=Sin+Portada' }}"
+                         alt="Portada de {{ issue.titulo }}">
+                    <figcaption>{{ issue.titulo }} #{{ issue.numero }}</figcaption>
                 </figure>
                 <div class="comic-info">
-                    <p class="price">${{ "%.2f"|format(issue.price) }}</p>
-                    <p class="stock">Disponibles: <strong>{{ issue.stock }}</strong> unidades</p>
+                    <div>
+                        <p class="editorial">{{ issue.editorial }}</p>
+                        <p class="stock">Stock: <strong>{{ issue.stock }}</strong></p>
+                    </div>
+                    <p class="price">${{ "%.2f"|format(issue.precio) }}</p>
                 </div>
             </article>
             {% endfor %}
