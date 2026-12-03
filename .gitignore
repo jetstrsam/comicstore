@@ -1,0 +1,23 @@
+# Variables de entorno y credenciales
+.env
+.env.*
+
+# Bases de datos locales de prueba
+*.db
+*.sqlite
+*.sqlite3
+
+# Entornos virtuales de Python
+.venv/
+venv/
+env/
+
+# Archivos compilados y caché de Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Configuración de editores / sistema
+.vscode/
+.idea/
+.DS_Store
