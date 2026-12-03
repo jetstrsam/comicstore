@@ -25,7 +25,7 @@ def _build_buys_view_data(session: SessionDep):
         view_rows.append(
             {
                 "id": buy.id,
-                "customer_name": customer.name if customer else f"Cliente #{buy.customer_id}",
+                "customer_name": f"{customer.nombres} {customer.apellidos}" if customer else f"Cliente #{buy.customer_id}",
                 "items_summary": ", ".join(partes) if partes else "Sin detalle",
                 "fecha": buy.fecha.strftime("%Y-%m-%d %H:%M") if buy.fecha else "",
                 "total": buy.total,

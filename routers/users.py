@@ -23,10 +23,23 @@ def create_customer(customer: CustomerCreate, session: SessionDep):
 @router.post("/form")
 def create_customer_from_form(
     session: SessionDep,
-    nombre: str = Form(..., min_length=2),
-    correo: str = Form(...),
+    nombres: str = Form(..., min_length=2),
+    apellidos: str = Form(..., min_length=2),
+    cc: str = Form(..., min_length=5),
+    telefono: str = Form(..., min_length=7),
+    email: str = Form(...),
+    direccion: str = Form(..., min_length=4),
+    membresia: str = Form(...),
 ):
-    new_customer = Customer(nombre=nombre, correo=correo)
+    new_customer = Customer(
+        nombres=nombres,
+        apellidos=apellidos,
+        cc=cc,
+        telefono=telefono,
+        email=email,
+        direccion=direccion,
+        membresia=membresia,
+    )
     session.add(new_customer)
     session.commit()
     return RedirectResponse(url="/customers/", status_code=303)
