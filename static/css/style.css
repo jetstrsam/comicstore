@@ -1,0 +1,180 @@
+:root {
+    --primary: #1e293b;
+    --accent: #e11d48;
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --text: #0f172a;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+header {
+    background-color: var(--primary);
+    color: white;
+    padding: 1rem 2rem;
+}
+
+.header-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+header h1 a {
+    color: white;
+    text-decoration: none;
+    font-size: 1.4rem;
+}
+
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+nav ul {
+    list-style: none;
+    display: flex;
+    gap: 1rem;
+}
+
+nav a {
+    color: #e2e8f0;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+nav a:hover {
+    color: white;
+}
+
+.navbar-search {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.navbar-search input {
+    padding: 0.4rem 0.6rem;
+    border-radius: 4px;
+    border: none;
+}
+
+.navbar-search button, .btn-primary {
+    background-color: var(--accent);
+    color: white;
+    border: none;
+    padding: 0.45rem 0.9rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+main {
+    max-width: 1200px;
+    width: 100%;
+    margin: 2rem auto;
+    padding: 0 1.5rem;
+    flex: 1;
+}
+
+section {
+    margin-bottom: 2.5rem;
+}
+
+h2 {
+    margin-bottom: 1rem;
+    color: var(--primary);
+}
+
+.comic-form {
+    background: var(--card-bg);
+    padding: 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    align-items: end;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.form-group input {
+    padding: 0.5rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+}
+
+.comic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1.5rem;
+}
+
+.comic-card {
+    background: var(--card-bg);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+}
+
+.comic-card figure {
+    margin: 0;
+}
+
+.comic-card img {
+    width: 100%;
+    height: 300px;
+    object-fit: cover;
+    display: block;
+}
+
+.comic-card figcaption {
+    padding: 0.75rem 1rem 0.25rem;
+    font-weight: 700;
+    font-size: 1.05rem;
+}
+
+.comic-info {
+    padding: 0.25rem 1rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+}
+
+.price {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+footer {
+    background-color: var(--primary);
+    color: #cbd5e1;
+    text-align: center;
+    padding: 1rem;
+    margin-top: auto;
+}
